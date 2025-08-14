@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthQR - Sistema de QR Code Médico</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@latest/dist/html5-qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --accent: #4895ef;
+            --danger: #f72585;
+            --success: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        body.dark-mode {
+            background-color: #121212;
+            color: #f5f5f5;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1.5rem 0;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .dark-mode header {
+            background: linear-gradient(135deg, #2a3a8a, #1e2761);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+        
+        /* Estilos das abas */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Estilos do formulário */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            background-color: white;
+        }
+
+        .dark-mode input, 
+        .dark-mode select,
+        .dark-mode textarea {
+            background-color: #2d2d2d;
+            color: #f5f5f5;
+            border-color: #444;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        /* Estilos do visualizador de perfil */
+        .profile-view {
+            display: none;
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
+            margin-top: 2rem;
+        }
+
+        .dark-mode .profile-view {
+            background: #1e1e1e;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .profile-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background-color: var(--light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 2.5rem;
+            color: var(--primary);
+            border: 4px solid rgba(67, 97, 238, 0.2);
+        }
+
+        .dark-mode .profile-avatar {
+            background-color: #2d2d2d;
+        }
+        
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .blood-type {
+            display: inline-block;
+            padding: 0.3rem 1rem;
+            background-color: var(--danger);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+        
+        .profile-details {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .detail-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem;
+            background-color: var(--light);
+            border-radius: 8px;
+        }
+
+        .dark-mode .detail-item {
+            background-color: #2d2d2d;
+        }
+        
+        .detail-icon {
+            width: 40px;
+            height: 40px;
+            background-color: rgba(67, 97, 238, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            color: var(--primary);
+        }
+        
+        .detail-content {
+            flex: 1;
+        }
+        
+        .detail-label {
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+        
+        .detail-value {
+            font-weight: 500;
+            margin-top: 0.2rem;
+        }
+
+        /* Botões */
+        button {
+            cursor: pointer;
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #d11a6f;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #3ab0d6;
+            transform: translateY(-2px);
+        }
+
+        .btn-tab {
+            background-color: transparent;
+            color: var(--dark);
+            border: 1px solid #ddd;
+        }
+
+        .dark-mode .btn-tab {
+            color: #f5f5f5;
+            border-color: #444;
+        }
+
+        .btn-tab.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .back-button {
+            display: block;
+            width: 100%;
+            padding: 0.8rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            margin-top: 2rem;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--success);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast.error {
+            background-color: var(--danger);
+        }
+
+        /* Theme toggle */
+        .theme-toggle {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 100;
+        }
+
+        /* QR Code actions */
+        .qrcode-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            justify-content: center;
+        }
+
+        /* Responsividade */
+        @media (max-width: 600px) {
+            .container {
+                padding: 0 1rem;
+            }
+            
+            .logo {
+                font-size: 1.5rem;
+            }
+            
+            button {
+                padding: 0.7rem 1rem;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <i class="fas fa-heartbeat"></i>
+            <span>HealthQR</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Abas principais -->
+        <div id="main-tabs">
+            <!-- Aba Gerador -->
+            <div id="gerador" class="tab-content active">
+                <h2><i class="fas fa-qrcode"></i> Gerar QR Code</h2>
+                <form id="qrForm">
+                    <div class="form-group">
+                        <label for="nome"><i class="fas fa-user"></i> Nome completo</label>
+                        <input type="text" id="nome" placeholder="Digite o nome completo" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contato"><i class="fas fa-phone"></i> Telefone para contato</label>
+                        <input type="text" id="contato" placeholder="(00) 00000-0000" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tipoSanguineo"><i class="fas fa-tint"></i> Tipo sanguíneo</label>
+                        <select id="tipoSanguineo" required>
+                            <option value="">Selecione o tipo sanguíneo</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="responsavel"><i class="fas fa-user-shield"></i> Responsável</label>
+                        <input type="text" id="responsavel" placeholder="Nome do responsável" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="alergias"><i class="fas fa-allergies"></i> Alergias</label>
+                        <textarea id="alergias" placeholder="Liste as alergias conhecidas (separadas por vírgula)"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="medicamentos"><i class="fas fa-pills"></i> Medicamentos em uso</label>
+                        <textarea id="medicamentos" placeholder="Liste os medicamentos em uso (separados por vírgula)"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="condicoes"><i class="fas fa-file-medical"></i> Condições médicas</label>
+                        <textarea id="condicoes" placeholder="Liste condições médicas conhecidas (separadas por vírgula)"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-magic"></i> Gerar QR Code
+                    </button>
+                </form>
+                
+                <div id="qrcode-container" style="margin-top: 2rem; display: flex; flex-direction: column; align-items: center;"></div>
+                <div class="qrcode-actions" id="qrcode-actions" style="display: none;">
+                    <button id="downloadBtn" class="btn-success">
+                        <i class="fas fa-download"></i> Baixar QR Code
+                    </button>
+                    <button id="saveBtn" class="btn-primary">
+                        <i class="fas fa-save"></i> Salvar Localmente
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Aba Leitor -->
+            <div id="leitor" class="tab-content">
+                <h2><i class="fas fa-camera"></i> Ler QR Code</h2>
+                <div id="reader" style="width: 100%; max-width: 500px; margin: 0 auto;"></div>
+                <div style="margin-top: 1.5rem; text-align: center;">
+                    <button id="startBtn" class="btn-primary">
+                        <i class="fas fa-play"></i> Iniciar Leitura
+                    </button>
+                    <button id="stopBtn" class="btn-danger" disabled>
+                        <i class="fas fa-stop"></i> Parar Leitura
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Botões de navegação -->
+            <div style="display: flex; justify-content: center; margin-top: 2rem; gap: 1rem;">
+                <button id="showGerador" class="btn-tab active">
+                    <i class="fas fa-qrcode"></i> Gerador
+                </button>
+                <button id="showLeitor" class="btn-tab">
+                    <i class="fas fa-camera"></i> Leitor
+                </button>
+            </div>
+        </div>
+        
+        <!-- Visualização bonita do perfil (inicialmente oculta) -->
+        <div id="profile-view" class="profile-view">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <h3 class="profile-name" id="profile-name">Nome da Pessoa</h3>
+                <span class="blood-type" id="blood-type">Tipo Sanguíneo</span>
+            </div>
+            
+            <div class="profile-details" id="profile-details">
+                <!-- Detalhes serão preenchidos aqui -->
+            </div>
+            
+            <button id="backBtn" class="back-button">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </button>
+        </div>
+    </div>
+
+    <div class="theme-toggle" id="themeToggle">
+        <i class="fas fa-moon" id="themeIcon"></i>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos da interface
+            const elements = {
+                qrForm: document.getElementById('qrForm'),
+                qrcodeContainer: document.getElementById('qrcode-container'),
+                qrcodeActions: document.getElementById('qrcode-actions'),
+                downloadBtn: document.getElementById('downloadBtn'),
+                saveBtn: document.getElementById('saveBtn'),
+                reader: document.getElementById('reader'),
+                startBtn: document.getElementById('startBtn'),
+                stopBtn: document.getElementById('stopBtn'),
+                showGerador: document.getElementById('showGerador'),
+                showLeitor: document.getElementById('showLeitor'),
+                profileView: document.getElementById('profile-view'),
+                profileName: document.getElementById('profile-name'),
+                bloodType: document.getElementById('blood-type'),
+                profileDetails: document.getElementById('profile-details'),
+                backBtn: document.getElementById('backBtn'),
+                mainTabs: document.getElementById('main-tabs'),
+                geradorTab: document.getElementById('gerador'),
+                leitorTab: document.getElementById('leitor'),
+                themeToggle: document.getElementById('themeToggle'),
+                themeIcon: document.getElementById('themeIcon'),
+                contato: document.getElementById('contato')
+            };
+            
+            // Verificar preferência de tema do usuário
+            if (localStorage.getItem('darkMode') === 'enabled' || 
+                (window.matchMedia('(prefers-color-scheme: dark)').matches && !localStorage.getItem('darkMode'))) {
+                enableDarkMode();
+            }
+
+            // Formatação automática do telefone
+            elements.contato.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\D/g, '');
+                if (value.length > 0) value = `(${value.substring(0,2)}${value.substring(2)}`;
+                if (value.length > 3) value = `${value.substring(0,3)}) ${value.substring(3)}`;
+                if (value.length > 10) value = `${value.substring(0,10)}-${value.substring(10,15)}`;
+                e.target.value = value;
+            });
+
+            // Toggle do tema escuro
+            elements.themeToggle.addEventListener('click', function() {
+                if (document.body.classList.contains('dark-mode')) {
+                    disableDarkMode();
+                } else {
+                    enableDarkMode();
+                }
+            });
+
+            function enableDarkMode() {
+                document.body.classList.add('dark-mode');
+                elements.themeIcon.classList.remove('fa-moon');
+                elements.themeIcon.classList.add('fa-sun');
+                localStorage.setItem('darkMode', 'enabled');
+            }
+
+            function disableDarkMode() {
+                document.body.classList.remove('dark-mode');
+                elements.themeIcon.classList.remove('fa-sun');
+                elements.themeIcon.classList.add('fa-moon');
+                localStorage.setItem('darkMode', 'disabled');
+            }
+            
+            // Navegação entre abas
+            elements.showGerador.addEventListener('click', function() {
+                elements.showGerador.classList.add('active');
+                elements.showLeitor.classList.remove('active');
+                elements.geradorTab.classList.add('active');
+                elements.leitorTab.classList.remove('active');
+                stopScanner();
+            });
+            
+            elements.showLeitor.addEventListener('click', function() {
+                elements.showLeitor.classList.add('active');
+                elements.showGerador.classList.remove('active');
+                elements.leitorTab.classList.add('active');
+                elements.geradorTab.classList.remove('active');
+            });
+            
+            // Carregar dados salvos ao iniciar
+            loadSavedData();
+
+            // Gerador de QR Code
+            elements.qrForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = {
+                    nome: document.getElementById('nome').value,
+                    contato: document.getElementById('contato').value,
+                    tipoSanguineo: document.getElementById('tipoSanguineo').value,
+                    responsavel: document.getElementById('responsavel').value,
+                    alergias: document.getElementById('alergias').value,
+                    medicamentos: document.getElementById('medicamentos').value,
+                    condicoes: document.getElementById('condicoes').value,
+                    timestamp: new Date().toISOString()
+                };
+                
+                // Limpa QR Code anterior
+                elements.qrcodeContainer.innerHTML = '';
+                
+                // Gera novo QR Code
+                new QRCode(elements.qrcodeContainer, {
+                    text: JSON.stringify(formData),
+                    width: 200,
+                    height: 200,
+                    colorDark: "#4361ee",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                // Mostra botões de ação
+                elements.qrcodeActions.style.display = 'flex';
+                showToast('QR Code gerado com sucesso!');
+            });
+            
+            // Botão para baixar QR Code
+            elements.downloadBtn.addEventListener('click', function() {
+                const canvas = document.querySelector('#qrcode-container canvas');
+                if (canvas) {
+                    const link = document.createElement('a');
+                    link.href = canvas.toDataURL('image/png');
+                    link.download = 'healthqr-code.png';
+                    link.click();
+                    showToast('QR Code baixado com sucesso!');
+                } else {
+                    showToast('Nenhum QR Code para baixar', 'error');
+                }
+            });
+
+            // Botão para salvar localmente
+            elements.saveBtn.addEventListener('click', function() {
+                const formData = {
+                    nome: document.getElementById('nome').value,
+                    contato: document.getElementById('contato').value,
+                    tipoSanguineo: document.getElementById('tipoSanguineo').value,
+                    responsavel: document.getElementById('responsavel').value,
+                    alergias: document.getElementById('alergias').value,
+                    medicamentos: document.getElementById('medicamentos').value,
+                    condicoes: document.getElementById('condicoes').value,
+                    timestamp: new Date().toISOString()
+                };
+
+                localStorage.setItem('healthQRData', JSON.stringify(formData));
+                showToast('Dados salvos localmente!');
+            });
+
+            // Carregar dados salvos
+            function loadSavedData() {
+                const savedData = localStorage.getItem('healthQRData');
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    document.getElementById('nome').value = data.nome || '';
+                    document.getElementById('contato').value = data.contato || '';
+                    document.getElementById('tipoSanguineo').value = data.tipoSanguineo || '';
+                    document.getElementById('responsavel').value = data.responsavel || '';
+                    document.getElementById('alergias').value = data.alergias || '';
+                    document.getElementById('medicamentos').value = data.medicamentos || '';
+                    document.getElementById('condicoes').value = data.condicoes || '';
+                }
+            }
+            
+            // Leitor de QR Code
+            let html5QrCode;
+            
+            elements.startBtn.addEventListener('click', function() {
+                const config = { 
+                    fps: 10,
+                    qrbox: 250,
+                    supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA],
+                    facingMode: "environment"
+                };
+                
+                html5QrCode = new Html5QrcodeScanner(
+                    "reader", 
+                    config,
+                    false
+                );
+                
+                html5QrCode.render(onScanSuccess, onScanError);
+                
+                elements.startBtn.disabled = true;
+                elements.stopBtn.disabled = false;
+            });
+            
+            elements.stopBtn.addEventListener('click', stopScanner);
+            
+            function stopScanner() {
+                if (html5QrCode) {
+                    html5QrCode.clear().then(() => {
+                        console.log("Leitor parado com sucesso");
+                    }).catch(err => {
+                        console.error("Erro ao parar o leitor", err);
+                    });
+                }
+                
+                elements.startBtn.disabled = false;
+                elements.stopBtn.disabled = true;
+            }
+            
+            function onScanSuccess(decodedText, decodedResult) {
+                console.log(`Resultado do scan: ${decodedText}`);
+                
+                try {
+                    const data = JSON.parse(decodedText);
+                    
+                    // Verifica se os campos necessários estão presentes
+                    if (data.nome && data.contato && data.tipoSanguineo && data.responsavel) {
+                        // Mostra a visualização bonita
+                        showProfileView(data);
+                        
+                        // Para a câmera
+                        stopScanner();
+                    } else {
+                        throw new Error("Dados incompletos no QR Code");
+                    }
+                } catch (error) {
+                    console.error("Erro ao processar QR Code:", error);
+                    showToast("QR Code inválido ou não contém informações médicas", 'error');
+                }
+            }
+            
+            function onScanError(errorMessage) {
+                // Ignora erros de análise
+                if (!errorMessage.includes("QR code parse error")) {
+                    console.warn(`Erro no scan: ${errorMessage}`);
+                }
+            }
+            
+            // Mostra a visualização bonita do perfil
+            function showProfileView(data) {
+                elements.mainTabs.style.display = 'none';
+                elements.profileView.style.display = 'block';
+                elements.profileView.classList.add('active');
+                
+                // Preenche os dados do perfil
+                elements.profileName.textContent = data.nome;
+                elements.bloodType.textContent = data.tipoSanguineo;
+                
+                // Formata o telefone
+                const formattedPhone = formatPhoneNumber(data.contato) || data.contato;
+                
+                // Preenche os detalhes
+                let detailsHTML = `
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <div class="detail-content">
+                            <div class="detail-label">Contato</div>
+                            <div class="detail-value">${formattedPhone}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-tint"></i>
+                        </div>
+                        <div class="detail-content">
+                            <div class="detail-label">Tipo Sanguíneo</div>
+                            <div class="detail-value">${data.tipoSanguineo}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <div class="detail-content">
+                            <div class="detail-label">Responsável</div>
+                            <div class="detail-value">${data.responsavel}</div>
+                        </div>
+                    </div>
+                `;
+
+                // Adiciona campos extras se existirem
+                if (data.alergias) {
+                    detailsHTML += `
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-allergies"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Alergias</div>
+                                <div class="detail-value">${data.alergias}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (data.medicamentos) {
+                    detailsHTML += `
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-pills"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Medicamentos</div>
+                                <div class="detail-value">${data.medicamentos}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (data.condicoes) {
+                    detailsHTML += `
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-file-medical"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Condições Médicas</div>
+                                <div class="detail-value">${data.condicoes}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                elements.profileDetails.innerHTML = detailsHTML;
+            }
+            
+            // Botão voltar
+            elements.backBtn.addEventListener('click', function() {
+                elements.profileView.classList.remove('active');
+                setTimeout(() => {
+                    elements.profileView.style.display = 'none';
+                    elements.mainTabs.style.display = 'block';
+                }, 300);
+                elements.showGerador.click(); // Volta para a aba gerador
+            });
+            
+            // Formata número de telefone
+            function formatPhoneNumber(phone) {
+                const cleaned = ('' + phone).replace(/\D/g, '');
+                const match = cleaned.match(/^(\d{2})(\d{5})(\d{4})$/);
+                if (match) {
+                    return `(${match[1]}) ${match[2]}-${match[3]}`;
+                }
+                return phone;
+            }
+
+            // Mostrar notificação toast
+            function showToast(message, type = 'success') {
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.innerHTML = `
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                    <span>${message}</span>
+                `;
+                document.body.appendChild(toast);
+                
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
